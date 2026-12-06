@@ -25,9 +25,24 @@ fn main() -> std::io::Result<()> {
         .open("/dev/dri/card1")?;
 
     let card = Card(file);
-    let driver = card.get_driver()?;
 
-    println!("driver: {:?}", driver.name());
+    let res = card.resource_handles()?;
+
+    for &handle in res.connectors() {
+        let conn = card.get_connector(handle, false)?;
+        for mode in conn.modes() {
+            let (width, height) = mode.size();
+            let refresh_rate = mode.vrefresh();
+            println!(
+                "connector: {:?}-{}, width: {:?}, height: {:?}, refresh rate: {:?}",
+                conn.interface(),
+                conn.interface_id(),
+                width,
+                height,
+                refresh_rate
+            );
+        }
+    }
 
     Ok(())
 }

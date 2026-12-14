@@ -1,6 +1,7 @@
 use drm::Device;
 use drm::control::Device as ControlDevice;
 
+use drm::control::connector;
 use std::fs::File;
 use std::fs::OpenOptions;
 use std::os::fd::AsFd;
@@ -27,22 +28,27 @@ fn main() -> std::io::Result<()> {
     let card = Card(file);
 
     let res = card.resource_handles()?;
+    let mut connected_monitor: Option<connector::Info> = None;
 
     for &handle in res.connectors() {
         let conn = card.get_connector(handle, false)?;
-        for mode in conn.modes() {
-            let (width, height) = mode.size();
-            let refresh_rate = mode.vrefresh();
-            println!(
-                "connector: {:?}-{}, width: {:?}, height: {:?}, refresh rate: {:?}",
-                conn.interface(),
-                conn.interface_id(),
-                width,
-                height,
-                refresh_rate
-            );
+        if conn.state() == connector::State::Connected {
+            connected_monitor = Some(conn);
+            break;
         }
     }
+
+    let conn = connected_monitor.expect("no connected monitor found");
+    let mode = conn.modes()[0];
+    let (width, height) = mode.size();
+    println!(
+        "{:?}-{}: {}x{} @ {:?}hz",
+        conn.interface(),
+        conn.interface_id(),
+        width,
+        height,
+        mode.vrefresh()
+    );
 
     Ok(())
 }

@@ -97,5 +97,28 @@ fn main() -> std::io::Result<()> {
 
     println!("{:?}", framebuffer_handle);
 
+    let saved_crtc = card.get_crtc(crtc_handle)?;
+
+    card.set_crtc(
+        crtc_handle,
+        Some(framebuffer_handle),
+        (0, 0),
+        &[connector.handle()],
+        Some(mode),
+    )?;
+
+    std::thread::sleep(std::time::Duration::from_secs(5));
+
+    card.set_crtc(
+        crtc_handle,
+        saved_crtc.framebuffer(),
+        saved_crtc.position(),
+        &[connector.handle()],
+        saved_crtc.mode(),
+    )?;
+
+    card.destroy_framebuffer(framebuffer_handle)?;
+    card.destroy_dumb_buffer(buffer)?;
+
     Ok(())
 }

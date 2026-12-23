@@ -85,16 +85,17 @@ fn main() -> std::io::Result<()> {
         32,
     )?;
 
-    println!("{:?}", buffer);
-
     let mut mapping = card.map_dumb_buffer(&mut buffer)?;
-
-    println!("{:?}", mapping.len());
 
     for pixel in mapping.chunks_exact_mut(4) {
         pixel.copy_from_slice(&[255, 0, 0, 0]);
     }
-    println!("{:?}", &mapping[0..8]);
+
+    drop(mapping);
+
+    let framebuffer_handle = card.add_framebuffer(&buffer, 24, 32)?;
+
+    println!("{:?}", framebuffer_handle);
 
     Ok(())
 }
